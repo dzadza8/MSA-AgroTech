@@ -1,0 +1,37 @@
+@startuml Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(director, "Директор")
+Person(mechanic, "Механик")
+Person(analyst, "Аналитик")
+Person(support, "Дежурный сотрудник")
+
+System_Boundary(platform, "Контейнеры") {
+  Container(web_app, "Web Portal / API Gateway", "React.js", "HTTP API и UI (React)")
+  Container(auth, "Auth Service", "JWT", "Аутентификация и авторизация пользователей")
+  Container(bff, "BFF service", "Java", "Сервис бфф для фронт систем")
+  Container(aggregator, "Aggregator Service", "Java", "Приём видео и метрик от IOT")
+  Container(queue, "Message Queue", "RabbitMQ")
+  Container(operations, "Operations Service", "Java", "Сохранение в хранилище и обработка данных")
+  Container(storage, "S3", "Метрики, логи, видео")
+  Container(notification, "Notification Service", "Java", "Push, SMS, Email")
+  Container(ui_analytics, "Analytics UI", "React", "Дашборды, отчеты")
+  Container(monitoring, "Monitoring", "Prometheus + Grafana", "Метрики платформы, алерты")
+}
+
+Rel(director, web_app, "Пользуется UI / API")
+Rel(mechanic, web_app, "Получает уведомления, смотрит статус оборудования")
+Rel(analyst, ui_analytics, "Аналитика и отчёты")
+Rel(support, monitoring, "Поддержка системы")
+
+Rel(web_app, auth, "Auth requests")
+Rel(web_app, bff, "REST / WSS")
+Rel(aggregator, queue, "Публикация событий")
+Rel(queue, operations, "Подписка на события")
+Rel(operations, storage, "Персист данных")
+Rel(operations, notification, "Оповещения")
+Rel(notification, mechanic, "Push/SMS/Email")
+Rel(notification, director, "Push/SMS/Email")
+Rel(storage, ui_analytics, "Чтение данных для отчетов")
+
+@enduml
