@@ -1,0 +1,55 @@
+@startuml Component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+System_Boundary(mvp, "Основной вариант") {
+    Container(web_app, "Web Portal / API Gateway", "React.js", "UI, REST API, WSS")
+
+    Container(auth, "Auth Service", "JWT", "КК, роли, юзеры, токены")
+
+    Container(bff, "BFF Service", "JAVA", "Сервис бфф для фронт систем")
+
+
+    Container_Boundary(aggregator, "aggregator Service") {
+        Component(events_listener, "HTTP/WSS Events Listener", "Java", "Приём событий от камер, IOT шлюзов")
+        Component(events_validator, "Validator", "Java", "Валидация сообщений")
+        Component(events_publisher, "Publicher", "Java", "Отправка данных в кафку")
+    }
+
+    Container_Boundary(operations, "operations Service") {
+        Component(incident_sreener, "Screener", "Java", "Выявлений событий для уведомлений")
+        Component(db_writer, "Persister", "Java", "Сохранение данных в хранилище")
+        Component(notifier, "Notifier", "Java", "Отправка уведомлений")
+    }
+
+    Container(kafka, "Event Streaming", "Apache Kafka", "Брокер событий")
+
+    Container(storage, "S3", "данные, метрики, видео, файлы")
+
+    Container(notification, "Notification Service", "Java", "Push/SMS/Email")
+
+    Container(ui_analytics, "Analytics UI", "React", "Дашборды, отчеты")
+
+    Container(monitoring, "Monitoring", "Prometheus + Grafana", "Метрики платформы, алерты")
+}
+
+Rel(web_app, auth, "JWT")
+Rel(web_app, bff, "Запросы к системе с фронт")
+Rel(bff, storage, "Запросы к системе с фронт")
+
+Rel(events_listener, events_validator, "Обработка событий")
+
+Rel(events_publisher, kafka, "Публикация событий")
+
+Rel(kafka, incident_sreener, "Consume")
+Rel(kafka, db_writer, "Consume")
+
+Rel(incident_sreener, notifier, "Отправка уведомлений")
+Rel(notifier, notification, "Отправка уведомлений")
+Rel(db_writer, storage, "Запись данных")
+
+Rel(ui_analytics, storage, "Чтение аналитики")
+Rel(monitoring, aggregator, "Метрики")
+Rel(monitoring, operations, "Метрики")
+
+@enduml
